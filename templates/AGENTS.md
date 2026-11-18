@@ -143,8 +143,9 @@ commit after the agent pushes it, before the Claude Code review, and the
 pull request merges only after UAT passed for that commit; the tester's report
 is posted on the pull request.
 UAT checks what a user or client observes from the running application (HTTP
-responses, pages, files, command output), not unit tests or the code itself:
-the tester runs every scenario and keeps evidence of what it saw.
+responses, pages, and what the application writes to its log), not unit tests
+or the code itself: the tester runs every scenario and keeps evidence of what
+it saw.
 
 - Write the heading exactly `## User Acceptance Tests`. Without it, no UAT runs
   and the check says so; a heading written another way (`## User acceptance
@@ -159,6 +160,13 @@ the tester runs every scenario and keeps evidence of what it saw.
   observable outcomes (status codes, messages, records), and the fixtures or
   test users a scenario needs. Another `### ` heading, a repeated number or a
   scenario without steps blocks the pull request.
+- Scenarios exercise the running application only. The tester reaches it at
+  its address with `curl` and a headless `chromium`; it has neither the
+  repository's toolchain (no `mise`, `bun` or package scripts) nor any network
+  beyond the application. A step that runs a repository command (tests,
+  linters, type checks, a docs or link check) cannot be run and fails the pull
+  request: put such checks in the acceptance criteria and CI instead, and
+  leave the section out when no scenario remains.
 - Keep scenarios to test data: they never run against production or need real
   credentials.
 - Editing the section re-runs UAT and withdraws an earlier pass; editing the

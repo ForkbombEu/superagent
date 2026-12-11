@@ -82,13 +82,14 @@ CURL_REROUTE = {'-x', '-K', '--proxy', '--preproxy', '--connect-to', '--resolve'
                 '--proto-default', '--config'}
 HTTP_STATUS_LINE = re.compile(rb'^HTTP/[0-9.]+ ([1-5][0-9]{2})\b', re.MULTILINE)
 # Reading the HTTP statuses `observed` reports (reported_statuses). A three-digit number not part of a
-# longer token (200ms, 12:30:45, 2026-11-09, #201, v1.201) is a status after one of STATUS_WORDS or
-# ANSWER_VERBS ("POST returned 201"), before a reason phrase ("404 Not Found"), continuing a list of
-# statuses ("HTTP 201, then 200") or, when the scenario's evidence holds HTTP responses, alone ("201, 200").
+# longer token (200ms, 12:30:45, 2026-11-09, #201, v1.201) or of a spaced number (ETSI TS 119 602) is a
+# status after one of STATUS_WORDS or ANSWER_VERBS ("POST returned 201"), before a reason phrase
+# ("404 Not Found"), continuing a list of statuses ("HTTP 201, then 200") or, when the scenario's evidence
+# holds HTTP responses, alone ("201, 200").
 # It is a quantity, an id, a measurement or a contrast after one of NOT_STATUS ("id 201", "port 300",
 # "latency 200", "p95 300", "shows 500", "expected 201") or before any word but those of KEEPS_STATUS
 # ("500 records", "200 ms"), even within a list ("HTTP 201 and 200 ms later").
-NUMBER = re.compile(r'(?<![\w#.:/-])[1-5][0-9]{2}(?![\w:/-]|\.[0-9])')
+NUMBER = re.compile(r'(?<![\w#.:/-])(?<![0-9]\s)[1-5][0-9]{2}(?![\w:/-]|\.[0-9]|\s+[0-9])')
 STATUS_WORDS = {'http', 'status', 'statuses', 'code', 'codes'}
 ANSWER_VERBS = {'returned', 'returns', 'return', 'returning', 'responded', 'responds', 'respond', 'answered', 'answers',
                 'answer', 'got', 'gets', 'get', 'received', 'receives', 'gave', 'gives', 'replied', 'replies',

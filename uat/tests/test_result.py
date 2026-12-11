@@ -422,7 +422,8 @@ class EvaluateTest(unittest.TestCase):
         for observed in ('HTTP 201 for 500 records on port 3000 in 200ms', 'HTTP 201; took 200 ms; record id 404',
                          'HTTP 201 at 12:30:45 on 2026-11-09, release v1.500, ticket #404',
                          'HTTP 201 instead of the expected 500', 'HTTP 201: the list shows 300 items, total 500.',
-                         'HTTP 201 and the response returned 500 records'):
+                         'HTTP 201 and the response returned 500 records',
+                         'HTTP 201 with a Trusted List (ETSI TS 119 612)'):
             with self.subTest(observed):
                 self.assertEqual(self.capture(CAPTURE[0][1], observed).verdict, 'PASS')
 
@@ -433,7 +434,9 @@ class EvaluateTest(unittest.TestCase):
                                    ('HTTP 201 and 200 ms later; elapsed 150', {201}),
                                    ('HTTP 201 and 500 records', {201}), ('HTTP 201, then 200', {200, 201}),
                                    ('POST returned 201; GET returned 200', {200, 201}), ('201, 200', {200, 201}),
-                                   ('HTTP 201; latency 200; GET returned 404', {201, 404})):
+                                   ('HTTP 201; latency 200; GET returned 404', {201, 404}),
+                                   ('HTTP 201; List of Trusted Entities (ETSI TS 119 602)', {201}),
+                                   ('HTTP 200, profile EN 319 412, then 404', {200, 404})):
             with self.subTest(observed):
                 self.assertEqual(results.reported_statuses(observed, http=True), statuses)
         self.assertEqual(results.reported_statuses('the page lists 120 records, then 300.', http=False), set())

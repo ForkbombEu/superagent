@@ -391,10 +391,27 @@ def writes(segment, path):
            for target, operator in targets.items()):
         return True
     named = [index for index, word in enumerate(arguments) if names(word, path)]
+    if name == 'sed':
+        return bool(named) and any(sed_in_place(word) for word in arguments)
     if name in LAST_ARGUMENT_WRITERS:
         return any(index == len(arguments) - 1 or (index > 0 and arguments[index - 1] in ('-write', '+write'))
                    for index in named)
     return bool(named) and name not in NON_WRITERS
+
+
+def sed_in_place(word):
+    """Whether a sed argument edits its files in place (`-i`, `-i.bak`, `-ni`, `--in-place[=.bak]`); sed
+    otherwise only reads them. A short cluster's -e, -f or -l takes the rest of it as its value."""
+    if word.startswith('--'):
+        return word == '--in-place' or word.startswith('--in-place=')
+    if not word.startswith('-'):
+        return False
+    for letter in word[1:]:
+        if letter == 'i':
+            return True
+        if letter in 'efl':
+            return False
+    return False
 
 
 def captures(simple, index, hosts, path):

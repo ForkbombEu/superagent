@@ -192,6 +192,14 @@ class EvaluateTest(unittest.TestCase):
         self.assertBlocked(self.evaluate(trace(PASSING, calls=calls)), 'server.log is written by a command')
         readers = (*CAPTURE, ('bash', 'cat artifacts/uat-1-http.json; jq . artifacts/uat-2-http.json || true', 'completed'))
         self.assertEqual(self.evaluate(trace(PASSING, calls=readers)).verdict, 'PASS')
+        # sed reads unless it edits in place: printing a capture's body for jq is not a write.
+        body = (*CAPTURE, ('bash', "sed -n '/^{/,$p' artifacts/uat-1-http.json | jq .", 'completed'))
+        self.assertEqual(self.evaluate(trace(PASSING, calls=body)).verdict, 'PASS')
+        for edit in ('sed -i.bak s/500/201/ artifacts/uat-1-http.json', 'sed -ni s/500/201/p artifacts/uat-1-http.json',
+                     'sed --in-place=.bak -e s/500/201/ artifacts/uat-1-http.json'):
+            with self.subTest(edit):
+                calls = (*CAPTURE, ('bash', edit, 'completed'))
+                self.assertBlocked(self.evaluate(trace(PASSING, calls=calls)), 'uat-1-http.json is written by a command')
 
     def test_evidence_must_be_captured_by_a_completed_command(self):
         self.assertBlocked(self.evaluate(trace(PASSING, calls=CAPTURE[:1])),

@@ -353,6 +353,15 @@ class EvaluateTest(unittest.TestCase):
                  *CAPTURE[1:])
         self.assertEqual(self.evaluate(trace(PASSING, calls=calls)).verdict, 'PASS')
 
+    def test_a_command_after_a_command_substitution_is_its_own(self):
+        for command in (f'ID=$(cat id.txt); curl -sS -i {ORIGIN}/records | tee artifacts/uat-1-http.json',
+                        f'ID=$(cat id.txt)\ncurl -sS -i {ORIGIN}/records/$ID | tee artifacts/uat-1-http.json',
+                        f'(cd /work)|curl -sS -i {ORIGIN}/records > artifacts/uat-1-http.json'):
+            with self.subTest(command):
+                self.assertEqual(self.capture(command).verdict, 'PASS', self.capture(command).reasons)
+        self.assertBlocked(self.capture(f'B=$(curl -sS -i {ORIGIN}/records); echo "$B" > artifacts/uat-1-http.json'),
+                           'UAT-1: artifacts/uat-1-http.json is written by a command')
+
     def capture(self, command, observed=None):
         """Evaluate PASSING with UAT-1's evidence captured by `command` (and `observed` reported for it)."""
         result = copy.deepcopy(PASSING)

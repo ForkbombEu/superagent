@@ -56,6 +56,9 @@ PREFIXES = {'env', 'command', 'nice', 'time'}
 # substitution (`<(cmd)`, `>(cmd)`) holds a command of its own, like a subshell.
 OPERATORS = {';', '&&', '||', '|', '&', '(', ')', '{', '}', '<(', '>('}
 REDIRECTS = {'>', '>>', '>|', '&>', '&>>', '<', '>&', '<&'}
+# shlex joins adjacent punctuation into one token (`$(cmd);` gives `);`): segments splits such runs into
+# these operators, longest first.
+OPERATOR_RUN = re.compile('|'.join(map(re.escape, sorted(OPERATORS | REDIRECTS, key=len, reverse=True))))
 # Marks an IO number (`2` in `2>file`) for segments: a NUL byte, which no shell command line can contain.
 IO_NUMBER = '\0'
 # curl --write-out may add only curl's own variables and separators, never a forged status line.
@@ -245,7 +248,8 @@ def segments(command):
     lexer = shlex.shlex(shell_text(command), posix=True, punctuation_chars=True)
     lexer.whitespace_split, lexer.commenters = True, ''
     try:
-        tokens = list(lexer)
+        tokens = [part for token in lexer for part in
+                  (OPERATOR_RUN.findall(token) if re.fullmatch(r'[();<>|&]+', token) else [token])]
     except ValueError:
         return []
     found, words, targets, redirect, descriptor = [], [], {}, None, None
